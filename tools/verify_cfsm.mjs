@@ -84,7 +84,7 @@ function makeServers() {
     reset_day: 1,
     report_interval: 60,
     ping: WINDOW_TS.map((ts, i) => ({ ts, ct: 41 + i, cu: 52 + i, cm: 61 + i, bd: 88 + i })),
-    loss: WINDOW_TS.map((ts, i) => ({ ts, ct: 0, cu: i === 4 ? 2.5 : 0, cm: 0, bd: 0 })),
+    loss: WINDOW_TS.map((ts, i) => ({ ts, ct: 0, cu: i === 0 ? 0 : 33, cm: 0, bd: 0 })),
     ...over,
   })
   return [
@@ -645,10 +645,10 @@ async function main() {
 
     const lat = await b.evalJS(`(() => { const el = document.querySelector('[data-slot="card"] [data-latency]'); if (!el) return null; return { names: [...el.querySelectorAll('[data-probe-name]')].map(n => n.textContent.trim()), text: el.innerText.replace(/\\n/g, ' | ') } })()`)
     assert("① 卡面三网延迟来自 window 数组（电信/联通/移动）", Boolean(lat) && lat.names.includes("电信") && lat.names.includes("联通") && lat.names.includes("移动"), JSON.stringify(lat))
-    assert("① 延迟块出现丢包（联通 0.4% = 窗口均值）", Boolean(lat) && /0\.4%/.test(lat.text), lat?.text)
+    assert("① 延迟块出现丢包（联通 27.5% = 窗口均值）", Boolean(lat) && /27\.5%/.test(lat.text), lat?.text)
     const sparks = await b.evalJS(`(() => { const el = document.querySelector('[data-slot="card"] [data-latency]'); if (!el) return null; return [...el.children].map(r => ({ text: (r.innerText || '').replace(/\\n/g, ' '), lines: r.querySelectorAll('polyline').length })) })()`)
     const cuSpark = sparks?.find((r) => /联通/.test(r.text))
-    assert("① 丢包样本让卡面迷你走势线断开（联通丢包点 → ≥2 段折线）", Boolean(cuSpark) && cuSpark.lines >= 2, JSON.stringify(sparks))
+    assert("① 持续丢包的线路迷你走势线仍连续（loss>0 不断线，不空白：联通 1 段）", Boolean(cuSpark) && cuSpark.lines === 1, JSON.stringify(sparks))
     assert("① 列表页没有任何历史接口请求", countPath("/api/history/all") === 0 && countPath("/api/server") === 0)
 
     // WS 推送：改 CPU / 网速后界面跟着变
@@ -731,7 +731,7 @@ async function main() {
     const xTicks = await b.evalJS(`(() => [...document.querySelectorAll('[data-chart] svg text')].map((n) => (n.textContent || '').trim()).filter((s) => /^\\d{2}:\\d{2}$/.test(s)))()`)
     assert("② 延迟图时间轴刻度是正常时刻（不是清一色 00:00）", xTicks.length > 0 && new Set(xTicks).size >= 2 && !xTicks.every((t) => t === "00:00"), JSON.stringify(xTicks))
     const lineSegments = await b.evalJS(`(() => [...document.querySelectorAll('[data-chart] svg path[fill="none"]')].map((p) => (p.getAttribute('d') || '').split('M').length - 1))()`)
-    assert("② 丢包样本让延迟大图曲线断开（单段线 ≤2：只剩 cm/bd 两条无损线路）", lineSegments.length >= 5 && lineSegments.filter((n) => n === 1).length <= 2, JSON.stringify(lineSegments))
+    assert("② 延迟大图只在真正超时点断线（ping=null → 2 段），部分丢包线路不断线（联通/移动/BGP 各 1 段）", lineSegments.length >= 5 && lineSegments.filter((n) => n === 1).length === 3 && lineSegments.includes(2), JSON.stringify(lineSegments))
 
     // 回列表
     await b.evalJS(`document.querySelector('header button')?.click(); true`)

@@ -174,10 +174,7 @@ export function LatencyPanel({ node, lines, onOpen, adaptive = false, frozen = f
             <span className={adaptive ? `tnum text-right font-medium ${gray}` : `tnum w-14 shrink-0 text-right font-medium ${gray}`}>
               {ms === null ? "超时" : `${ms} ms`}
             </span>
-            {/* 丢包也当断点：Monitor 的 ping 点丢包时 latency 本来就是 null；CFSM 的
-                `loss_*`（如 33%）却能和延迟并存 —— 只按 latency 画的话，丢包的采样会被
-                连成一条连续线，看起来和健康线路没区别。数值列仍保留真实延迟。 */}
-            <Sparkline values={p.points.map((pt) => (pt.loss && pt.loss > 0 ? null : pt.latency))} className={gray} />
+            <Sparkline values={p.points.map((pt) => pt.latency)} className={gray} />
             <span className={adaptive ? "tnum text-right text-muted-foreground" : "tnum w-10 shrink-0 text-right text-muted-foreground"}>
               {p.loss > 0 ? `${p.loss.toFixed(1)}%` : "0.0%"}
             </span>
