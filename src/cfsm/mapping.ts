@@ -320,6 +320,7 @@ export type HistoryPoint = {
 
 export type HistoryPingPoint = {
   task_id: number
+  /** 秒（与 Monitor 的 `/metrics?series=ping` 口径一致；NodeDetail 画图时会 ×1000 成 ms）。 */
   ts: number
   latency: number | null
   loss?: number
@@ -374,7 +375,10 @@ export function mapHistory(rows: CfsmHistoryRow[], names: CfsmProbeNames): Histo
       const bucketLoss = typeof lossValue === "number" && Number.isFinite(lossValue) ? lossValue : undefined
       ping.push({
         task_id: taskId,
-        ts: num(row.timestamp),
+        // ★秒，不是 CFSM 给的 ms：下游 NodeDetail 会把 ping 点的 ts 再 ×1000 成图表用的
+        //   毫秒时间戳（和 metrics 同一口径）。这里若直接塞 ms，轴会跨到几万年以后，
+        //   刻度全印成 00:00（实测 2026-12-29）。
+        ts: num(row.timestamp) / 1000,
         latency,
         ...(bucketLoss !== undefined ? { loss: bucketLoss } : {}),
       })

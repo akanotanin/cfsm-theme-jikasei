@@ -646,6 +646,9 @@ async function main() {
     const lat = await b.evalJS(`(() => { const el = document.querySelector('[data-slot="card"] [data-latency]'); if (!el) return null; return { names: [...el.querySelectorAll('[data-probe-name]')].map(n => n.textContent.trim()), text: el.innerText.replace(/\\n/g, ' | ') } })()`)
     assert("① 卡面三网延迟来自 window 数组（电信/联通/移动）", Boolean(lat) && lat.names.includes("电信") && lat.names.includes("联通") && lat.names.includes("移动"), JSON.stringify(lat))
     assert("① 延迟块出现丢包（联通 0.4% = 窗口均值）", Boolean(lat) && /0\.4%/.test(lat.text), lat?.text)
+    const sparks = await b.evalJS(`(() => { const el = document.querySelector('[data-slot="card"] [data-latency]'); if (!el) return null; return [...el.children].map(r => ({ text: (r.innerText || '').replace(/\\n/g, ' '), lines: r.querySelectorAll('polyline').length })) })()`)
+    const cuSpark = sparks?.find((r) => /联通/.test(r.text))
+    assert("① 丢包样本让卡面迷你走势线断开（联通丢包点 → ≥2 段折线）", Boolean(cuSpark) && cuSpark.lines >= 2, JSON.stringify(sparks))
     assert("① 列表页没有任何历史接口请求", countPath("/api/history/all") === 0 && countPath("/api/server") === 0)
 
     // WS 推送：改 CPU / 网速后界面跟着变
@@ -725,6 +728,8 @@ async function main() {
     assert("② 延迟页签再取一次历史（ping 系列）", countPath("/api/history/all") > beforeLatency)
     const legend = await b.evalJS(`document.body.innerText`)
     assert("② 延迟图例有 电信/联通/移动/BGP/Node 1", /电信/.test(legend) && /联通/.test(legend) && /移动/.test(legend) && /BGP/.test(legend) && /Node 1/.test(legend))
+    const xTicks = await b.evalJS(`(() => [...document.querySelectorAll('[data-chart] svg text')].map((n) => (n.textContent || '').trim()).filter((s) => /^\\d{2}:\\d{2}$/.test(s)))()`)
+    assert("② 延迟图时间轴刻度是正常时刻（不是清一色 00:00）", xTicks.length > 0 && new Set(xTicks).size >= 2 && !xTicks.every((t) => t === "00:00"), JSON.stringify(xTicks))
 
     // 回列表
     await b.evalJS(`document.querySelector('header button')?.click(); true`)
