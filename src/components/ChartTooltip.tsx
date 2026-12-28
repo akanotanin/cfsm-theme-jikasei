@@ -139,11 +139,14 @@ export function PingTooltip({
   if (!row) return null
   const payload = probes.map((probe) => {
     const dataKey = `${smooth ? "s" : "t"}${probe.id}`
+    // 部分丢包的点曲线是断开的（t/s 为 null），但真实延迟另存在 v<id> 里 ——
+    // tooltip 照常印出延迟值，右侧再缀「丢 xx%」；全程超时的点没有 v，仍显示「无响应」。
+    const raw = row[`v${probe.id}`]
     return {
       dataKey,
       name: probe.name,
       color: style(probe.id).stroke,
-      value: (row[dataKey] ?? null) as number | null,
+      value: (raw ?? row[dataKey] ?? null) as number | null,
       payload: row,
     }
   })

@@ -197,7 +197,7 @@ function makeHistory(id) {
       ping_cm: 62 + (i % 9),
       ping_bd: 87 + (i % 6),
       loss_ct: i === 30 ? 100 : 0,
-      loss_cu: 0,
+      loss_cu: i === 20 ? 50 : 0,
       loss_cm: 0,
       loss_bd: 0,
       ping_node_1: i % 2 === 0 ? 30 + (i % 4) : false,
@@ -730,6 +730,8 @@ async function main() {
     assert("② 延迟图例有 电信/联通/移动/BGP/Node 1", /电信/.test(legend) && /联通/.test(legend) && /移动/.test(legend) && /BGP/.test(legend) && /Node 1/.test(legend))
     const xTicks = await b.evalJS(`(() => [...document.querySelectorAll('[data-chart] svg text')].map((n) => (n.textContent || '').trim()).filter((s) => /^\\d{2}:\\d{2}$/.test(s)))()`)
     assert("② 延迟图时间轴刻度是正常时刻（不是清一色 00:00）", xTicks.length > 0 && new Set(xTicks).size >= 2 && !xTicks.every((t) => t === "00:00"), JSON.stringify(xTicks))
+    const lineSegments = await b.evalJS(`(() => [...document.querySelectorAll('[data-chart] svg path[fill="none"]')].map((p) => (p.getAttribute('d') || '').split('M').length - 1))()`)
+    assert("② 丢包样本让延迟大图曲线断开（单段线 ≤2：只剩 cm/bd 两条无损线路）", lineSegments.length >= 5 && lineSegments.filter((n) => n === 1).length <= 2, JSON.stringify(lineSegments))
 
     // 回列表
     await b.evalJS(`document.querySelector('header button')?.click(); true`)

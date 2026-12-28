@@ -462,24 +462,32 @@ export function NodeDetail({ node, embedded = false, onOpenDetail, historyDays, 
       { ts: number } & Record<string, number | [number, number] | null>
     >()
     for (const s of pingSeries) {
+      // 丢包样本也断开曲线：Monitor 的 ping 点丢包时 latency 本来就是 null；CFSM 的
+      // `loss_*`（如 33%）却能和延迟并存 —— 只按 latency 画的话，丢包会被连成连续线。
+      const plotLatency = (p: PingPoint) => (p.loss && p.loss > 0 ? null : p.latency)
+      const plotBandEdge = (p: PingPoint, edge: 0 | 1) =>
+        p.loss && p.loss > 0 ? null : p.band?.[edge] ?? p.latency
       const windowSize = despikeWindow(s.points)
-      const smoothed = despike(s.points.map((p) => p.latency), windowSize)
+      const smoothed = despike(s.points.map(plotLatency), windowSize)
       // The band spans the same outliers as the line, and with one probe on
       // screen it is what the axis is fitted to, so it is clipped alongside it
       // rather than left to pull the axis back open. The latency fills the
       // buckets that carry no band, keeping each filter's window dense.
-      const lo = despike(s.points.map((p) => p.band?.[0] ?? p.latency), windowSize)
-      const hi = despike(s.points.map((p) => p.band?.[1] ?? p.latency), windowSize)
+      const lo = despike(s.points.map((p) => plotBandEdge(p, 0)), windowSize)
+      const hi = despike(s.points.map((p) => plotBandEdge(p, 1)), windowSize)
       s.points.forEach((p, i) => {
         const row = rows.get(p.ts) ?? { ts: p.ts * 1_000 }
-        row[`t${s.id}`] = p.latency
+        const plot = plotLatency(p)
+        row[`t${s.id}`] = plot
         row[`s${s.id}`] = smoothed[i]
         row[`l${s.id}`] = p.loss ?? 0
+        // 丢包样本（非超时）的真实延迟另存一份给 tooltip：曲线断开、数值照常显示 + 丢包率。
+        if (p.loss && p.loss > 0 && typeof p.latency === "number") row[`v${s.id}`] = p.latency
         // A bucket with a single answer carries no band and spans only that
         // answer. Left null, `connectNulls` would bridge the hours between the
         // few buckets that have one: 2 to 10 of 1,440 in a day, the widest gap
         // 803 minutes, drawn as one large wedge.
-        row[`b${s.id}`] = p.band ?? (p.latency === null ? null : [p.latency, p.latency])
+        row[`b${s.id}`] = p.loss && p.loss > 0 ? null : p.band ?? (p.latency === null ? null : [p.latency, p.latency])
         // Taken as the span of three filtered series rather than a pair: the two
         // edges are filtered independently, so a bucket that answered slightly
         // faster than usual can trip the low edge alone and come back above the
