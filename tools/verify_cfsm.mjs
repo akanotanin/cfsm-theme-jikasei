@@ -663,6 +663,37 @@ async function main() {
     assert("① WS 正常时不产生额外 REST 请求", countPath("/api/servers") === 1 && countPath("/api/config") === 1, `servers=${countPath("/api/servers")} config=${countPath("/api/config")}`)
     assert("① 匿名时没有「主题设置」齿轮", (await b.evalJS(`document.querySelectorAll('[aria-label="主题设置"]').length`)) === 0)
 
+    // 搜索：输入「大阪」→ 只剩一台，词写进 hash 地址（?q=），清掉回 3 台
+    await b.evalJS(`(() => { const el=document.querySelector('input[type="search"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,'大阪'); el.dispatchEvent(new Event('input',{bubbles:true})); return true })()`)
+    const filtered = await b.waitFor(`document.querySelectorAll('[data-node-card]').length === 1`, 3000)
+    assert("① 搜索过滤：大阪 → 只剩 1 台", filtered, `cards=${await b.evalJS(`document.querySelectorAll('[data-node-card]').length`)}`)
+    await sleep(450)
+    assert("① 搜索词写进 hash 地址（?q=大阪）", String(await b.evalJS(`decodeURIComponent(location.hash)`)).includes("q=大阪"), String(await b.evalJS(`decodeURIComponent(location.hash)`)))
+    await b.evalJS(`(() => { const el=document.querySelector('input[type="search"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,''); el.dispatchEvent(new Event('input',{bubbles:true})); return true })()`)
+    const cleared = await b.waitFor(`document.querySelectorAll('[data-node-card]').length === 3`, 3000)
+    assert("① 清空搜索词后回到 3 台", cleared)
+
+    // WS 断开 → 约 1s 自动重连（退避第一档），重连后重新发 subscribe（带 ids），不补 REST
+    const wsAllBeforeDrop = log.wsConnections.filter((w) => w.subscribe === "all").length
+    const msgBeforeDrop = log.wsClientMessages.length
+    for (const c of [...sockets]) {
+      if (!c.closed && c.subscribe === "all") {
+        c.closed = true
+        try { c.socket.destroy() } catch { /* 忽略 */ }
+      }
+    }
+    const dropDeadline = Date.now() + 5000
+    let reconnected = false
+    while (Date.now() < dropDeadline) {
+      if (log.wsConnections.filter((w) => w.subscribe === "all").length > wsAllBeforeDrop) { reconnected = true; break }
+      await sleep(100)
+    }
+    assert("① WS 断开后自动重连（subscribe=all）", reconnected, `conns=${log.wsConnections.length}`)
+    await sleep(300)
+    const resub = log.wsClientMessages.slice(msgBeforeDrop).find((m) => m.msg?.type === "subscribe")
+    assert("① 重连后重新发 subscribe 且 ids 齐全", Boolean(resub) && resub.msg.ids?.includes(ID_A) && resub.msg.ids?.includes(ID_B), JSON.stringify(resub?.msg))
+    assert("① 重连不补发 REST 请求", countPath("/api/servers") === 1 && countPath("/api/config") === 1, `servers=${countPath("/api/servers")} config=${countPath("/api/config")}`)
+
     await shot(b, "cfsm-home-anon.png")
 
     /* ============================================================ ② 列表 → 详情 */
