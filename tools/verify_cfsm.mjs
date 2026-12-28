@@ -761,6 +761,21 @@ async function main() {
     await b.evalJS(`document.querySelector('[aria-label="主题设置"]').click(); true`)
     const dlg = await b.waitFor(`document.querySelector('[role="dialog"]') !== null`, 3000)
     assert("④ 弹窗打开", Boolean(dlg))
+    // ★回归护栏（用户实测反馈）：齿轮在带 backdrop-blur 的 header 里，弹窗不 portal 到 body
+    //   就会被 header 的 backdrop-filter 劫持成包含块 → 弹窗顶部伸出视口、前几项看不见。
+    const dlgGeom = await b.evalJS(`(() => { const d=document.querySelector('[role="dialog"]'); if(!d) return null; const r=d.getBoundingClientRect(); return { t:r.top, l:r.left, b:r.bottom, r:r.right, vw:innerWidth, vh:innerHeight, childOfBody: d.parentElement?.parentElement === document.body, overlayFixed: getComputedStyle(d.parentElement).position } })()`)
+    assert(
+      "④ 弹窗完整落在视口内且挂在 body 下（不被顶栏 backdrop-blur 的包含块劫持）",
+      Boolean(dlgGeom) &&
+        dlgGeom.childOfBody &&
+        dlgGeom.overlayFixed === "fixed" &&
+        dlgGeom.t >= 0 &&
+        dlgGeom.l >= 0 &&
+        dlgGeom.b <= dlgGeom.vh + 1 &&
+        dlgGeom.r <= dlgGeom.vw + 1,
+      JSON.stringify(dlgGeom),
+    )
+    await shot(b, "cfsm-settings-dialog.png")
     const dlgInfo = await b.evalJS(`(() => { const d=document.querySelector('[role="dialog"]'); if(!d) return null; return { h: [...d.querySelectorAll('h3')].map(x=>x.textContent.trim()), labels: [...d.querySelectorAll('label')].map(x=>x.textContent.trim()), selects: [...d.querySelectorAll('select')].map(s=>({id:s.id, v:s.value, opts:[...s.options].map(o=>o.textContent)})), text: d.innerText } })()`)
     assert("④ 弹窗三组标题：列表与卡片 / 节点信息 / 外观", JSON.stringify(dlgInfo?.h) === JSON.stringify(["列表与卡片", "节点信息", "外观"]), JSON.stringify(dlgInfo?.h))
     assert("④ 五个设置项都在（节点地球/列表页顶部/卡片形态/显示的延迟线路/主题模式）", ["节点地球", "列表页顶部", "卡片形态", "显示的延迟线路", "主题模式"].every((l) => dlgInfo?.labels.includes(l)), JSON.stringify(dlgInfo?.labels))
@@ -924,6 +939,15 @@ async function main() {
     const mobD = await b.evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })`)
     assert("⑨ 手机上详情页图表渲染且无横向溢出", mobDetail && mobD.sw <= mobD.iw + 1, JSON.stringify(mobD))
     await shot(b, "cfsm-detail-mobile.png")
+    // 手机上站长视角：齿轮弹窗也要完整落在视口内（底部抽屉样式）
+    await gotoFresh(b, `${base}/#/`, true)
+    await b.waitFor(`document.querySelectorAll('[data-node-card]').length >= 2`, 8000)
+    await b.evalJS(`document.querySelector('[aria-label="主题设置"]')?.click(); true`)
+    await b.waitFor(`document.querySelector('[role="dialog"]') !== null`, 3000)
+    await sleep(200)
+    const mg = await b.evalJS(`(() => { const d=document.querySelector('[role="dialog"]'); const r=d.getBoundingClientRect(); return { t:r.top, l:r.left, b:r.bottom, r:r.right, vw:innerWidth, vh:innerHeight } })()`)
+    assert("⑨ 手机视口弹窗完整在屏（不超出上下左右）", mg.t >= 0 && mg.l >= 0 && mg.b <= mg.vh + 1 && mg.r <= mg.vw + 1, JSON.stringify(mg))
+    await shot(b, "cfsm-settings-dialog-mobile.png")
     await b.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false })
   } finally {
     try {

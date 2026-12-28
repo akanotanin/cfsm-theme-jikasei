@@ -6,6 +6,7 @@
  * 官方留给第三方主题的 `POST /api/theme_options`。匿名访客看不到这枚齿轮，页面与原版一致。
  */
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Settings } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -43,7 +44,11 @@ export function CfsmSettingsEntry() {
       >
         <Settings />
       </Button>
-      {open && <CfsmSettingsDialog onClose={close} />}
+      {/* ★必须 portal 到 body：这个入口长在 <header> 里，而 header 带 `backdrop-blur`
+          （backdrop-filter 会把自己变成 position:fixed 后代的包含块）——不 portal 的话
+          `fixed inset-0` 的遮罩只盖住顶栏那 56px，弹窗被劫持成以顶栏为中心、上端伸出
+          视口外，前三个设置项永远看不到（用户实测反馈）。 */}
+      {open && createPortal(<CfsmSettingsDialog onClose={close} />, document.body)}
     </>
   )
 }
@@ -56,6 +61,15 @@ function CfsmSettingsDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     panelRef.current?.focus()
+  }, [])
+
+  // 弹窗开着时锁住页面滚动（portal 到 body 之后 fixed 遮罩自己管滚动，底下的列表不动）。
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = prev
+    }
   }, [])
 
   useEffect(() => {
