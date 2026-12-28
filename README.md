@@ -1,10 +1,10 @@
 <div align="center">
+  <img src="preview-cover.png" alt="JIKASEI — CF-Server-Monitor 主题封面" width="920" />
   <h1>JIKASEI</h1>
   <p><strong>CF-Server-Monitor 主题</strong> — 极简、克制、只读公开接口的监控前端</p>
   <p>
     <code>React 19</code> · <code>Vite</code> · <code>Tailwind CSS 4</code> · <code>WebSocket 实时</code> · <code>MIT</code>
   </p>
-  <img src="preview.png" alt="JIKASEI 首页预览" width="920" />
 </div>
 
 **目录**：[特性](#特性) · [预览](#预览) · [安装](#安装) · [卡片形态](#卡片形态) · [主题设置](#主题设置) · [构建与验收](#构建与验收) · [数据口径](#数据口径与限制)
@@ -33,6 +33,12 @@
 - **响应式**：桌面 3 列 → 平板 2 列 → 手机单列，窄屏无横向溢出。
 
 ## 预览
+
+<p align="center">
+  <img src="preview.png" alt="JIKASEI 首页（桌面）" width="920" />
+  <br />
+  首页（桌面）
+</p>
 
 <table>
   <tr>
