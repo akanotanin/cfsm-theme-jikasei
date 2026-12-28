@@ -1,48 +1,111 @@
-# JIKASEI · CF-Server-Monitor 主题
+<div align="center">
+  <h1>JIKASEI</h1>
+  <p><strong>CF-Server-Monitor 主题</strong> — 极简、克制、只读公开接口的监控前端</p>
+  <p>
+    <code>React 19</code> · <code>Vite</code> · <code>Tailwind CSS 4</code> · <code>WebSocket 实时</code> · <code>MIT</code>
+  </p>
+  <img src="preview.png" alt="JIKASEI 首页预览" width="920" />
+</div>
 
-![预览](preview.png)
-
-CF-Server-Monitor 的极简风格监控主题：纯静态前端（React 19 + Vite + Tailwind），
-只读 CF-Server-Monitor 的公开接口，实时数据走 WebSocket，不轮询。
+**目录**：[特性](#特性) · [预览](#预览) · [安装](#安装) · [卡片形态](#卡片形态) · [主题设置](#主题设置) · [构建与验收](#构建与验收) · [数据口径](#数据口径与限制)
 
 ## 特性
 
+**列表页**
+
 - **六种卡片形态**：经典 / 简约 / 延迟 / 详细（默认）/ 宽卡 / 紧凑；访客可在顶栏自行切换，站长设默认档。
-- **节点地球**：列表页顶部那颗正射投影地球；海岸线数据自带、不连外部服务，可拖拽旋转、无人触碰缓慢自转，
-  地区行与针双向联动；点针或地区行打开对应机器详情。
-- **概览卡片**：月度预算 / 剩余价值 / 节点 / 最忙节点 / 本月流量 / 实时网速，原版与「价值版」两种排法；
-  窄屏为横向滑动条带。悬停或点一下可摊出节点明细（本月流量明细直接来自节点字段，零请求）。
-- **详情页**：资源 / 网络延迟两个页签；时间范围按站点配置生成（未登录 1 / 6 / 24 小时，登录后含 7 天）；
-  折线图可滚轮缩放、拖动平移、双击还原。
-- **状态与离线**：离线 / 已过期用珊瑚红、7 天内到期用琥珀，其余保持黑白灰；离线保留历史读数快照。
-- **搜索与快捷键**：按名称 / 地区 / 系统搜索；`/` 聚焦、`↑` `↓` 移动、`Enter` 打开、`Esc` 收起。
-- **实时连接**：`/api/ws` 增量样本合并（每秒最多渲染一次），断线按 1s → 30s 指数退避重连，
-  超过站点设定的 `frontend_ws_timeout_minutes` 后主动断开并询问是否继续；页面隐藏时断开、回前台补一次 REST 再重连。
-- **明暗**：默认跟随站点外观（`preferred_theme`），可选随系统 / 按北京时间自动切换 / 强制亮色 / 强制暗色；
-  访客可在顶栏自行覆盖。
+- **节点地球**：正射投影地球，海岸线数据自带、不连外部服务；可拖拽旋转、无人触碰时缓慢自转；地区行与针双向联动，点针或地区行打开对应机器详情。
+- **概览卡片**：月度预算 / 剩余价值 / 节点 / 最忙节点 / 本月流量 / 实时网速；原版与「价值版」两种排法，窄屏为横向滑动条带；悬停或点一下摊出节点明细（本月流量明细直接来自节点字段，零请求）。
+- **分组与搜索**：按名称 / 地区 / 系统实时过滤，搜索词与分组 / 地区筛选写进地址栏；`/` 聚焦、`↑` `↓` 移动、`Enter` 打开、`Esc` 收起。
+
+**详情页**
+
+- 资源 / 网络延迟两个页签；时间范围按站点配置生成（未登录 1 / 6 / 24 小时，登录后含 7 天）。
+- 折线图支持滚轮缩放（以光标值为锚）、左键拖动平移、双击还原；`←` `→` 按当前筛选顺序切上一台 / 下一台。
+- 「本月流量」等信息格、各线路延迟曲线与丢包率，全部来自 `/api/history/all`。
+
+**实时与状态**
+
+- **WebSocket 推送**：`/api/ws` 增量样本合并（每秒最多渲染一次），**不做 REST 轮询**；断线 1s → 30s 指数退避重连（最多 10 次），重连后自动重新订阅。
+- **超时保护**：超过站点设定的 `frontend_ws_timeout_minutes` 后主动断开并询问是否继续；页面隐藏时断开、回到前台补一次 REST 再重连。
+- **状态色**：离线 / 已过期用珊瑚红、7 天内到期用琥珀，其余读数保持黑白灰；离线保留历史读数快照。
+- **明暗**：默认跟随站点外观，可选随系统 / 按北京时间自动切换 / 强制亮色 / 强制暗色；访客可在顶栏自行覆盖。
 - **响应式**：桌面 3 列 → 平板 2 列 → 手机单列，窄屏无横向溢出。
 
-![详情页](preview-detail.png)
+## 预览
 
-![手机](preview-mobile.png)
+<table>
+  <tr>
+    <td width="68%"><img src="preview-detail.png" alt="节点详情页" /></td>
+    <td width="32%"><img src="preview-mobile.png" alt="手机视口" /></td>
+  </tr>
+  <tr>
+    <td align="center">节点详情</td>
+    <td align="center">手机视口（390px）</td>
+  </tr>
+</table>
+
+## 安装
+
+### 方式一：自定义主题 URL（现在就能用）
+
+> 官方主题商店暂未上架。
+
+1. 进入后台 → **主题商店** → 底部展开「**自定义主题 URL**」。
+2. 填入：
+
+   ```text
+   https://github.com/akanotanin/cfsm-theme-jikasei/tree/build
+   ```
+
+3. 点「预览」确认效果，没问题再点「应用自定义主题」。
+
+- 填 `build` 分支会自动跟进最新构建（分支缓存约 1 小时）；填 `build` 上的具体 commit（40 位）可固定版本（缓存 24 小时）。
+- 撤销：清空主题 URL。
+- 需要支持第三方 `theme_options` 的较新版本 CF-Server-Monitor（用到 `/api/config` 的 `preferred_theme`、`/api/servers` 的 `ping[] / loss[]` 窗口等字段）。
+
+### 方式二：纯静态托管
+
+```bash
+API_BASE=https://your-worker.example.com npm run build
+```
+
+构建时注入 `<meta name="apiBase" content="...">`（多个地址用逗号分隔，本主题取第一个）；同时需要在 Worker 的 `CORS_ALLOWED_ORIGINS` 里加入主题所在域名。纯静态部署时站点图标只能用包内自带的两枚，国旗仍需 Worker 的 `/flags/` 可访问。
+
+## 卡片形态
+
+| 形态 | 说明 |
+| --- | --- |
+| 经典 | 网络速率与总量分两行，不含延迟 |
+| 简约 | 网络合成一行，标签提亮、进度条更细，不含延迟 |
+| 延迟 | 网络合成一行，下方带三网延迟与丢包 |
+| 详细（默认） | 在延迟之上再加在线时长、价格与到期 |
+| 宽卡 | 一行三张的宽卡：四格读数 + 上传下载两栏 + 总流量条 |
+| 紧凑 | 一行一台的表格，密度最高 |
 
 ## 主题设置
 
 登录后在顶栏最右出现一枚齿轮（匿名访客看不到）。弹窗三组、五个设置项：
 
-| 分组 | 字段 | 说明 |
-| --- | --- | --- |
-| 列表与卡片 | 节点地球 | 列表页顶部地球整块显示 / 隐藏；关掉时顶栏那枚开关一起收起 |
-| 列表与卡片 | 列表页顶部 | 都不显示 / 只显示分组标签 / 只显示概览卡片（原版 · 价值版）/ 两个都显示（原版 · 价值版） |
-| 列表与卡片 | 卡片形态 | 访客默认看到的档位：经典 / 简约 / 延迟 / 详细 / 宽卡 / 紧凑 |
-| 节点信息 | 显示的延迟线路 | 每行一条探测线路的名称（电信 / 联通 / 移动 / BGP / Node 1–4 的自定义名），最多三条；留空取前三条 |
-| 外观 | 主题模式 | 跟随站点设置（默认）/ 随系统 / 随北京时间自动 / 亮色 / 暗色 |
+| 分组 | 字段 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 列表与卡片 | 节点地球 | 开 | 列表页顶部地球整块显示 / 隐藏；关掉时顶栏那枚开关一起收起 |
+| 列表与卡片 | 列表页顶部 | 两个都显示·价值版 | 都不显示 / 只显示分组标签 / 只显示概览卡片（原版 · 价值版）/ 两个都显示（原版 · 价值版） |
+| 列表与卡片 | 卡片形态 | 详细 | 访客默认看到的档位：经典 / 简约 / 延迟 / 详细 / 宽卡 / 紧凑 |
+| 节点信息 | 显示的延迟线路 | 空（自动） | 每行一条探测线路的名称（电信 / 联通 / 移动 / BGP / Node 1–4 的自定义名），最多三条；留空取前三条 |
+| 外观 | 主题模式 | 跟随站点设置 | 跟随站点设置 / 随系统 / 随北京时间自动 / 亮色 / 暗色 |
 
-设置保存在站点的 `theme_options.jikasei`（随 `/api/config` 下发）；保存走
-`POST /api/theme_options`，写入前与现有 `theme_options` 合并，不会动内置主题的其它键。
-保存后页面立即生效，不需要刷新，也不会重拉 `/api/config`。
+<details>
+<summary>设置存在哪、怎么保存</summary>
 
-## 构建
+- 读：站点配置 `theme_options.jikasei`，随 `/api/config` 一次带回（不额外发包）。
+- 写：`POST /api/theme_options`，写入前与现有 `theme_options` 合并，不会动内置主题的其它键。
+- 保存后页面立即生效，不刷新、也不重拉 `/api/config`。
+- 「跟随站点设置」= 不落 `themeMode` 键，按 `/api/config` 的 `preferred_theme` 走。
+
+</details>
+
+## 构建与验收
 
 ```bash
 npm ci
@@ -54,45 +117,36 @@ npm run verify     # 端到端验收：本地 CFSM 桩 + 无头 Chrome（需要�
 ```
 
 `npm run verify` 自带一个最小 CF-Server-Monitor 桩（HTTP + WebSocket），逐项验证：
-只请求 6 个白名单接口、无 REST 轮询、WS `subscribe` 语义（列表 `all` + ids / 详情单台）、
-`batchUpdate` 合并、深链直开不拉列表、`/api/history/all` 只在详情页请求、主题设置弹窗保存与
-合并写、私有站跳转 `/admin#/admin`、`preferred_theme` 跟随、Turnstile 自动验证与凭证复用、
-手机视口无溢出。
 
-## 部署
+- 只请求白名单接口，无 `/api/me`、无 `/api/nodes/*`、无外部接口、无 REST 轮询；
+- WebSocket `subscribe` 语义（列表 `all` + 全部服务器 id / 详情单台）、`batchUpdate` 合并、断线自动重连并重发订阅；
+- 深链直开详情不拉列表，`/api/history/all` 只在详情页请求，`?tab=latency` 写回地址；
+- 主题设置弹窗保存与合并写、立即生效、恢复默认不落 `themeMode`；
+- 私有站未登录跳 `/admin#/admin`、登录后可用 7 天历史；`preferred_theme` 跟随；
+- Turnstile 验证前零数据请求 → 验证 → 凭证落 `localStorage` → 刷新免验证；
+- 搜索过滤与 hash 同步、手机 390 视口无横向溢出。
 
-### 主题商店（默认）
+## 目录结构
 
-- 仓库根是源码，构建产物推到 **`build` 分支**（CI `Publish build branch` 自动做：`npm ci && npm run build` → 强制推送 `dist/` 到 `build`）。
-- 主题商店条目：`branch: build`，封面用本仓库 `preview.png` 的 raw 地址。
-- 产物里 `index.html` 与 `assets/` 用相对路径引用；Worker 会把它改写成站点根下的 `/assets/...`。
-- 站点标题、图标、背景、自定义 head 由 Worker 在服务端注入，主题不写死；国旗走默认皮肤的
-  `/flags/<code>.svg`（不打包进主题）。
-
-### 纯静态托管
-
-```bash
-API_BASE=https://your-worker.example.com npm run build
+```text
+src/
+├─ cfsm/        CF-Server-Monitor 适配层（API / WS / 路由 / 设置弹窗 / Turnstile）
+├─ platform/    平台开关（__CFSM__ 宏）与跨平台接口
+├─ components/  共享 UI（卡片 / 详情 / 图表 / 地球 / 概览…）
+└─ lib/         纯函数与单测（格式化、汇率、搜索、设置规范化…）
+tools/
+└─ verify_cfsm.mjs   端到端验收（自带 CFSM 桩 + CDP）
 ```
-
-构建时注入 `<meta name="apiBase" content="...">`（多个地址用逗号分隔，本主题取第一个）；
-同时需要在 Worker 的 `CORS_ALLOWED_ORIGINS` 里加入主题所在域名。纯静态部署时站点图标只能
-用包内自带的两枚（后台自定义图标、标题注入不生效），国旗仍需 Worker 的 `/flags/` 可访问。
 
 ## 数据口径与限制
 
-- 只调用 CF-Server-Monitor 的公开接口：`/api/config`、`/api/servers`、`/api/server?id=`、
-  `/api/history/all?id=&hours=`、`/api/ws`、`POST /api/theme_options`。
-- **本月流量**：CF-Server-Monitor 不提供「今日流量」，概览与详情页展示「本月流量」
-  （`net_rx_monthly / net_tx_monthly`，按站点的流量计算口径汇总）；列表页不逐台查历史。
-- **卡面三网延迟**：来自 `/api/servers` 里 `ping[] / loss[]` 窗口数组（最多 20 点）；
-  站点关闭「三网详情」或还没采到时该块不显示（不发额外请求）。
+- 只调用 CF-Server-Monitor 的公开接口：`/api/config`、`/api/servers`、`/api/server?id=`、`/api/history/all?id=&hours=`、`/api/ws`、`POST /api/theme_options`。
+- **本月流量**：CF-Server-Monitor 不提供「今日流量」，概览与详情页展示「本月流量」（`net_rx_monthly / net_tx_monthly`，按站点的流量计算口径汇总）；列表页不逐台查历史。
+- **卡面三网延迟**：来自 `/api/servers` 里的 `ping[] / loss[]` 窗口数组（最多 20 点）；站点关闭「三网详情」或还没采到时该块不显示（不发额外请求）。
 - **节点备注**：公开接口不下发备注，因此没有备注显示位置这项设置。
-- **历史范围**：按站点的登录状态与权限，未登录只能查 ≤24 小时，登录后可查更长的窗口
-  （历史接口若返回 401 会清掉本地 token 并跳转 `/admin#/admin`）。
+- **历史范围**：未登录只能查 ≤24 小时，登录后可查更长的窗口（历史接口返回 401 会清掉本地 token 并跳转 `/admin#/admin`）。
 - **在线判定**：距上次上报 5 分钟内为在线（与 CF-Server-Monitor 口径一致）。
-- **汇率**：月度预算 / 剩余价值折成人民币时，优先用 `open.er-api.com` 的每日汇率（失败时用内置汇率表）；
-  该域名在 CF-Server-Monitor 的默认 CSP `connect-src` 白名单里。汇率请求失败不影响页面任何功能。
+- **汇率**：月度预算 / 剩余价值折成人民币时，优先用 `open.er-api.com` 的每日汇率（失败时用内置汇率表）；该域名在 CF-Server-Monitor 的默认 CSP `connect-src` 白名单里。汇率请求失败不影响页面任何功能。
 
 ## 许可
 
