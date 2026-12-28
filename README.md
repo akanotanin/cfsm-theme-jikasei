@@ -34,16 +34,16 @@
 
 ## 预览
 
-<p align="center">
-  <img src="preview.png" alt="JIKASEI 首页（桌面）" width="920" />
-  <br />
-  首页（桌面）
-</p>
-
 <table>
   <tr>
-    <td width="68%"><img src="preview-detail.png" alt="节点详情页" /></td>
-    <td width="32%"><img src="preview-mobile.png" alt="手机视口" /></td>
+    <td colspan="2" align="center"><img src="preview.png" alt="JIKASEI 首页（桌面）" width="920" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">首页（桌面）</td>
+  </tr>
+  <tr>
+    <td width="68%" align="center"><img src="preview-detail.png" alt="节点详情页" /></td>
+    <td width="32%" align="center"><img src="preview-mobile.png" alt="手机视口" /></td>
   </tr>
   <tr>
     <td align="center">节点详情</td>
