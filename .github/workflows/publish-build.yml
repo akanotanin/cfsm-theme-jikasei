@@ -51,5 +51,5 @@ jobs:
             # 随后的 commit 就是旧 tip 的直接子提交。
             git reset --soft prev-build
           fi
-          git commit -q -m "build: ${GITHUB_SHA::7}"
+          git commit -q --allow-empty -m "build: ${GITHUB_SHA::7}"
           git push "$REMOTE" HEAD:refs/heads/build
