@@ -53,9 +53,14 @@
 
 ## 安装
 
-### 方式一：自定义主题 URL（现在就能用）
+### 方式一：官方主题商店
 
-> 官方主题商店暂未上架。
+1. 进入后台 → **主题商店**，找到 **JIKASEI**（主题 id `jikasei`）。
+2. 点「预览」确认效果，再点「应用」。
+
+主题商店会跟进仓库 `build` 分支的更新；想固定版本可在方式二里填 `build` 上的具体 commit。
+
+### 方式二：自定义主题 URL
 
 1. 进入后台 → **主题商店** → 底部展开「**自定义主题 URL**」。
 2. 填入：
@@ -70,7 +75,7 @@
 - 撤销：清空主题 URL。
 - 需要支持第三方 `theme_options` 的较新版本 CF-Server-Monitor（用到 `/api/config` 的 `preferred_theme`、`/api/servers` 的 `ping[] / loss[]` 窗口等字段）。
 
-### 方式二：纯静态托管
+### 方式三：纯静态托管
 
 ```bash
 API_BASE=https://your-worker.example.com npm run build
