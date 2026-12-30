@@ -47,6 +47,7 @@ const TYPES = {
 const ID_A = "11111111-1111-4111-8111-111111111111"
 const ID_B = "22222222-2222-4222-8222-222222222222"
 const ID_C = "33333333-3333-4333-8333-333333333333"
+const ID_D = "44444444-4444-4444-8444-444444444444"
 
 const NOW = Date.now()
 const WINDOW_TS = [NOW - 5 * 60_000, NOW - 4 * 60_000, NOW - 3 * 60_000, NOW - 2 * 60_000, NOW - 60_000, NOW]
@@ -169,6 +170,33 @@ function makeServers() {
       ping: [],
       loss: [],
     }),
+    // 第四台放在欧洲：洲筛选条除了「全部 / 亚洲」还会出现「欧洲」，选亚洲应把列表收窄到 3 台。
+    base({
+      id: ID_D,
+      name: "法兰克福四",
+      server_group: "德国",
+      region: "DE",
+      sort_order: 4,
+      price: "20.00",
+      currency: "€",
+      billing_cycle: "month",
+      expire_date: "2027-03-01",
+      traffic_limit: "1024",
+      cpu: 12.6,
+      ram_total: 2048,
+      ram_used: 768,
+      disk_total: 40960,
+      disk_used: 10240,
+      net_in_speed: 131072,
+      net_out_speed: 65536,
+      net_rx: 1099511627776,
+      net_tx: 274877906944,
+      net_rx_monthly: 107374182400,
+      net_tx_monthly: 53687091200,
+      boot_time: String(NOW - 100000 * 1000),
+      last_updated: NOW - 15_000,
+      timestamp: NOW - 15_000,
+    }),
   ]
 }
 
@@ -233,7 +261,7 @@ const state = {
     long_history_points: 120,
   },
   servers: makeServers(),
-  history: { [ID_A]: makeHistory(ID_A), [ID_B]: [], [ID_C]: [] },
+  history: { [ID_A]: makeHistory(ID_A), [ID_B]: [], [ID_C]: [], [ID_D]: [] },
 }
 
 /* ------------------------------------------------------------------ 请求日志 */
@@ -380,8 +408,8 @@ const server = createServer((req, res) => {
       if (pathname === "/api/servers") {
         return json(200, {
           servers: state.servers,
-          stats: { total: 3, online: 2, offline: 1, globalSpeedIn: 786432, globalSpeedOut: 196608, globalNetTx: 0, globalNetRx: 0 },
-          regionStats: { JP: 2, SG: 1 },
+          stats: { total: 4, online: 3, offline: 1, globalSpeedIn: 917504, globalSpeedOut: 262144, globalNetTx: 0, globalNetRx: 0 },
+          regionStats: { JP: 2, SG: 1, DE: 1 },
           sysConfig: { show_price: true, show_expire: true, show_tf: true, show_three_net_details: true, long_history_points: 120 },
         })
       }
@@ -666,15 +694,54 @@ async function main() {
     assert("① WS 正常时不产生额外 REST 请求", countPath("/api/servers") === 1 && countPath("/api/config") === 1, `servers=${countPath("/api/servers")} config=${countPath("/api/config")}`)
     assert("① 匿名时没有「主题设置」齿轮", (await b.evalJS(`document.querySelectorAll('[aria-label="主题设置"]').length`)) === 0)
 
-    // 搜索：输入「大阪」→ 只剩一台，词写进 hash 地址（?q=），清掉回 3 台
+    // 搜索：输入「大阪」→ 只剩一台，词写进 hash 地址（?q=），清掉回 4 台
     await b.evalJS(`(() => { const el=document.querySelector('input[type="search"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,'大阪'); el.dispatchEvent(new Event('input',{bubbles:true})); return true })()`)
     const filtered = await b.waitFor(`document.querySelectorAll('[data-node-card]').length === 1`, 3000)
     assert("① 搜索过滤：大阪 → 只剩 1 台", filtered, `cards=${await b.evalJS(`document.querySelectorAll('[data-node-card]').length`)}`)
     await sleep(450)
     assert("① 搜索词写进 hash 地址（?q=大阪）", String(await b.evalJS(`decodeURIComponent(location.hash)`)).includes("q=大阪"), String(await b.evalJS(`decodeURIComponent(location.hash)`)))
     await b.evalJS(`(() => { const el=document.querySelector('input[type="search"]'); const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; set.call(el,''); el.dispatchEvent(new Event('input',{bubbles:true})); return true })()`)
-    const cleared = await b.waitFor(`document.querySelectorAll('[data-node-card]').length === 3`, 3000)
-    assert("① 清空搜索词后回到 3 台", cleared)
+    const cleared = await b.waitFor(`document.querySelectorAll('[data-node-card]').length === 4`, 3000)
+    assert("① 清空搜索词后回到 4 台", cleared)
+
+    // 洲筛选条（2026-12-30）：地球侧栏顶部「全部 + 各洲」（夹具：亚洲 3、欧洲 1），点击收窄列表并写进 hash
+    const zoneInfo = await b.evalJS(`(() => [...document.querySelectorAll('.globe-zone')].map((z) => ({ text: (z.innerText || '').replace(/\\s+/g, ''), label: z.getAttribute('aria-label'), on: z.getAttribute('aria-pressed') })))()`)
+    assert(
+      "① 洲筛选条：全部 + 亚洲 + 欧洲三格，可访问名带台数",
+      zoneInfo.length === 3 &&
+        zoneInfo[0].text === "全部4" &&
+        zoneInfo[0].on === "true" &&
+        zoneInfo[1].text === "亚洲" &&
+        zoneInfo[1].label === "亚洲，3 台，1 台离线" &&
+        zoneInfo[2].text === "欧洲" &&
+        zoneInfo[2].label === "欧洲，1 台",
+      JSON.stringify(zoneInfo),
+    )
+    await b.evalJS(`(() => { const z = [...document.querySelectorAll('.globe-zone')].find((x) => (x.innerText || '').includes('亚洲')); z && z.click(); return Boolean(z) })()`)
+    await sleep(500)
+    const zoneAsia = await b.evalJS(`(() => ({ on: [...document.querySelectorAll('.globe-zone')].map((z) => z.getAttribute('aria-pressed')), n: document.querySelectorAll('[data-node-card]').length, hash: location.hash }))()`)
+    assert(
+      "① 点「亚洲」：该格按下、列表收窄到 3 台、hash 带 continent=asia",
+      JSON.stringify(zoneAsia.on) === JSON.stringify(["false", "true", "false"]) && zoneAsia.n === 3 && String(zoneAsia.hash).includes("continent=asia"),
+      JSON.stringify(zoneAsia),
+    )
+    await b.evalJS(`(() => { const z = [...document.querySelectorAll('.globe-zone')].find((x) => (x.innerText || '').includes('欧洲')); z && z.click(); return Boolean(z) })()`)
+    await sleep(500)
+    const zoneEu = await b.evalJS(`(() => ({ on: [...document.querySelectorAll('.globe-zone')].map((z) => z.getAttribute('aria-pressed')), n: document.querySelectorAll('[data-node-card]').length, hash: location.hash }))()`)
+    assert(
+      "① 点「欧洲」：列表收窄到 1 台、hash 带 continent=europe",
+      JSON.stringify(zoneEu.on) === JSON.stringify(["false", "false", "true"]) && zoneEu.n === 1 && String(zoneEu.hash).includes("continent=europe"),
+      JSON.stringify(zoneEu),
+    )
+    await b.evalJS(`document.querySelector('.globe-reg-all')?.click(); true`)
+    await sleep(500)
+    assert(
+      "① 点「全部」取消洲筛选：回到 4 台、hash 不再带 continent、全部格重新按下",
+      (await b.evalJS(`document.querySelectorAll('[data-node-card]').length`)) === 4 &&
+        !String(await b.evalJS(`location.hash`)).includes("continent=") &&
+        String(await b.evalJS(`document.querySelector('.globe-reg-all')?.getAttribute('aria-pressed')`)) === "true",
+      String(await b.evalJS(`location.hash`)),
+    )
 
     // WS 断开 → 约 1s 自动重连（退避第一档），重连后重新发 subscribe（带 ids），不补 REST
     const wsAllBeforeDrop = log.wsConnections.filter((w) => w.subscribe === "all").length

@@ -6,7 +6,7 @@
  * （CFSM 主题由 Worker 反代或静态托管，没有服务端路由可依赖，只能用 hash。）
  */
 
-export type ListFilterState = { group: string | null; region: string | null; q: string }
+export type ListFilterState = { group: string | null; continent: string | null; region: string | null; q: string }
 
 function hashParts(): { path: string; params: URLSearchParams } {
   const raw = location.hash.startsWith("#") ? location.hash.slice(1) : location.hash
@@ -56,6 +56,7 @@ export function replaceHashQuery(mutate: (params: URLSearchParams) => void, path
 function filterQuery(s: ListFilterState): string {
   const p = new URLSearchParams()
   if (s.group !== null) p.set("group", s.group)
+  if (s.continent !== null) p.set("continent", s.continent)
   if (s.region !== null) p.set("region", s.region)
   if (s.q.trim() !== "") p.set("q", s.q)
   return p.toString()

@@ -15,7 +15,7 @@
     "test": "node src/lib/format.test.ts && node src/lib/api.test.ts && node src/lib/summary.test.ts && node src/lib/money.test.ts && node src/lib/fx.test.ts && node src/lib/flags.test.ts && node src/lib/site-settings.test.ts && node src/lib/notes.test.ts && node src/lib/ranges.test.ts && node src/lib/globe.test.ts && node src/lib/search.test.ts && node src/lib/today-traffic.test.ts && node src/lib/api-timeout.test.ts && node src/cfsm/mapping.test.ts && node src/cfsm/settings.test.ts && node src/cfsm/ids.test.ts",
     "test:utc": "node scripts/test-utc.mjs",
     "check": "node scripts/check-dist-comments.mjs",
-    "verify": "node tools/verify_cfsm.mjs",
+    "verify": "node tools/verify_cfsm.mjs && node tools/verify_chart_palette.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

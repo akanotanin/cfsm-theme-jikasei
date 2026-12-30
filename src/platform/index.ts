@@ -26,7 +26,7 @@ import {
 import { CfsmSettingsEntry } from "@/cfsm/SettingsDialog"
 import { adminUrl as cfsmAdminUrl, flagSrc as cfsmFlagSrc, useCfsmConfig } from "@/cfsm/site"
 
-export type RouteFilters = { group: string | null; region: string | null; q: string }
+export type RouteFilters = { group: string | null; continent: string | null; region: string | null; q: string }
 
 /** 两个平台共用的实时节点 hook 形状（CFSM 版多出 paused / resume）。 */
 export type NodesHook = {
@@ -121,6 +121,7 @@ export function replaceRouteTab(tab: "latency" | null): void {
 function filterQuery(s: RouteFilters): string {
   const p = new URLSearchParams()
   if (s.group !== null) p.set("group", s.group)
+  if (s.continent !== null) p.set("continent", s.continent)
   if (s.region !== null) p.set("region", s.region)
   if (s.q.trim() !== "") p.set("q", s.q)
   return p.toString()
